@@ -19,11 +19,28 @@ jobs:
           V=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout -pl Client)
           echo "TT_VERSION=$V" >> $GITHUB_ENV
           echo "Version: $V"
-      - name: Build plugin
+      - name: Prepare plugin
         run: |
           unzip -q MCLiveConnect.zip
           cd MCLiveConnect
           sed -i "s#com.github.jwdeveloper.TikTok-Live-Java#io.github.jwdeveloper.tiktok#; s#<version>1.13.0-Release</version>#<version>${TT_VERSION}</version>#" pom.xml
+      - name: Diagnose
+        continue-on-error: true
+        run: |
+          echo "=== pom dependency"
+          grep -n -B2 -A3 "TikTok\|jwdeveloper" MCLiveConnect/pom.xml
+          echo "=== jars in .m2"
+          find ~/.m2/repository/io/github/jwdeveloper -name "*.jar"
+          echo "=== Client jar content"
+          J=$(find ~/.m2/repository/io/github/jwdeveloper -name "Client-*.jar" | head -1)
+          unzip -l "$J" | head -30
+          echo "=== find TikTokLive.java"
+          find lib -name "TikTokLive.java"
+          echo "=== dependency tree"
+          cd MCLiveConnect && mvn -B dependency:tree | grep -i "jwdeveloper"
+      - name: Package plugin
+        run: |
+          cd MCLiveConnect
           mvn -B clean package
       - uses: actions/upload-artifact@v4
         with:
