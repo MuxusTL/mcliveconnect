@@ -18,7 +18,6 @@ jobs:
           mvn -B -q install -DskipTests -Dmaven.javadoc.skip=true -Dgpg.skip=true -pl Client -am
           V=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout -pl Client)
           echo "TT_VERSION=$V" >> $GITHUB_ENV
-          echo "Version: $V"
       - name: Prepare plugin
         run: |
           unzip -q MCLiveConnect.zip
@@ -27,17 +26,19 @@ jobs:
       - name: Diagnose
         continue-on-error: true
         run: |
-          echo "=== pom dependency"
-          grep -n -B2 -A3 "TikTok\|jwdeveloper" MCLiveConnect/pom.xml
-          echo "=== jars in .m2"
-          find ~/.m2/repository/io/github/jwdeveloper -name "*.jar"
-          echo "=== Client jar content"
-          J=$(find ~/.m2/repository/io/github/jwdeveloper -name "Client-*.jar" | head -1)
-          unzip -l "$J" | head -30
-          echo "=== find TikTokLive.java"
-          find lib -name "TikTokLive.java"
-          echo "=== dependency tree"
-          cd MCLiveConnect && mvn -B dependency:tree | grep -i "jwdeveloper"
+          cd lib
+          echo "=== FILES"
+          find . \( -name "LiveClient.java" -o -name "TikTokGiftEvent.java" -o -name "TikTokLikeEvent.java" -o -name "TikTokFollowEvent.java" -o -name "TikTokCommentEvent.java" -o -name "TikTokRoomInfoEvent.java" -o -name "LiveRoomInfo.java" -o -name "Gift.java" -o -name "TikTokErrorEvent.java" -o -name "LiveClientBuilder.java" -o -name "TikTokLive.java" \) -not -path "*/test/*"
+          echo "=== TikTokLive.java"
+          grep -n "public" Client/src/main/java/io/github/jwdeveloper/tiktok/client/TikTokLive.java
+          echo "=== FIELDS"
+          for f in TikTokGiftEvent TikTokLikeEvent TikTokFollowEvent TikTokCommentEvent LiveRoomInfo Gift; do
+            p=$(find . -name "$f.java" -not -path "*/test/*" | head -1)
+            echo "--- $f ($p)"
+            grep -n "^package\|private \|public \|@Getter\|enum \|class " "$p" | head -25
+          done
+          echo "=== BUILDER METHODS"
+          grep -rhn "onGift\|onLike\|onFollow\|onComment\|onRoomInfo\|configure\|buildAndConnect\|onConnected\|onDisconnected\|onLiveEnded\|onError\|disconnect" --include=LiveClient*.java --include=*Builder*.java . | grep -v "^\s*\*" | head -30
       - name: Package plugin
         run: |
           cd MCLiveConnect
