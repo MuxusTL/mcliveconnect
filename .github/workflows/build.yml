@@ -18,31 +18,21 @@ jobs:
           mvn -B -q install -DskipTests -Dmaven.javadoc.skip=true -Dgpg.skip=true -pl Client -am
           V=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout -pl Client)
           echo "TT_VERSION=$V" >> $GITHUB_ENV
-      - name: Prepare plugin
+      - name: Package plugin
         run: |
           unzip -q MCLiveConnect.zip
           cd MCLiveConnect
           sed -i "s#com.github.jwdeveloper.TikTok-Live-Java#io.github.jwdeveloper.tiktok#; s#<version>1.13.0-Release</version>#<version>${TT_VERSION}</version>#" pom.xml
+          sed -i 's#io.github.jwdeveloper.tiktok.TikTokLive;#io.github.jwdeveloper.tiktok.client.TikTokLive;#; s#io.github.jwdeveloper.tiktok.live.LiveClient;#io.github.jwdeveloper.tiktok.api.live.LiveClient;#' src/main/java/org/nearl/mclive/TikTokBridge.java
+          mvn -B -q clean package
       - name: Diagnose
-        continue-on-error: true
+        if: failure()
         run: |
-          cd lib
-          echo "=== FILES"
-          find . \( -name "LiveClient.java" -o -name "TikTokGiftEvent.java" -o -name "TikTokLikeEvent.java" -o -name "TikTokFollowEvent.java" -o -name "TikTokCommentEvent.java" -o -name "TikTokRoomInfoEvent.java" -o -name "LiveRoomInfo.java" -o -name "Gift.java" -o -name "TikTokErrorEvent.java" -o -name "LiveClientBuilder.java" -o -name "TikTokLive.java" \) -not -path "*/test/*"
-          echo "=== TikTokLive.java"
-          grep -n "public" Client/src/main/java/io/github/jwdeveloper/tiktok/client/TikTokLive.java
-          echo "=== FIELDS"
-          for f in TikTokGiftEvent TikTokLikeEvent TikTokFollowEvent TikTokCommentEvent LiveRoomInfo Gift; do
-            p=$(find . -name "$f.java" -not -path "*/test/*" | head -1)
+          for f in Gift User LiveRoomInfo TikTokRoomInfoEvent TikTokErrorEvent TikTokFollowEvent; do
+            p=$(find lib/API/src -name "$f.java" | head -1)
             echo "--- $f ($p)"
-            grep -n "^package\|private \|public \|@Getter\|enum \|class " "$p" | head -25
+            grep -n "private \|public \|(.*);\|@Getter" "$p" | head -30
           done
-          echo "=== BUILDER METHODS"
-          grep -rhn "onGift\|onLike\|onFollow\|onComment\|onRoomInfo\|configure\|buildAndConnect\|onConnected\|onDisconnected\|onLiveEnded\|onError\|disconnect" --include=LiveClient*.java --include=*Builder*.java . | grep -v "^\s*\*" | head -30
-      - name: Package plugin
-        run: |
-          cd MCLiveConnect
-          mvn -B clean package
       - uses: actions/upload-artifact@v4
         with:
           name: MCLiveConnect
