@@ -20,20 +20,10 @@ jobs:
           echo "TT_VERSION=$V" >> $GITHUB_ENV
       - name: Package plugin
         run: |
-          unzip -q MCLiveConnect.zip
-          cd MCLiveConnect
-          sed -i "s#com.github.jwdeveloper.TikTok-Live-Java#io.github.jwdeveloper.tiktok#; s#<version>1.13.0-Release</version>#<version>${TT_VERSION}</version>#" pom.xml
-          sed -i 's#io.github.jwdeveloper.tiktok.TikTokLive;#io.github.jwdeveloper.tiktok.client.TikTokLive;#; s#io.github.jwdeveloper.tiktok.live.LiveClient;#io.github.jwdeveloper.tiktok.api.live.LiveClient;#' src/main/java/org/nearl/mclive/TikTokBridge.java
-          mvn -B -q clean package
-      - name: Diagnose
-        if: failure()
-        run: |
-          for f in Gift User LiveRoomInfo TikTokRoomInfoEvent TikTokErrorEvent TikTokFollowEvent; do
-            p=$(find lib/API/src -name "$f.java" | head -1)
-            echo "--- $f ($p)"
-            grep -n "private \|public \|(.*);\|@Getter" "$p" | head -30
-          done
+          unzip -q MCLiveSurvival.zip
+          cd MCLiveSurvival
+          mvn -B -q clean package -Dtiktok.version=${TT_VERSION}
       - uses: actions/upload-artifact@v4
         with:
-          name: MCLiveConnect
-          path: MCLiveConnect/target/MCLiveConnect-1.0.0.jar
+          name: MCLiveSurvival
+          path: MCLiveSurvival/target/MCLiveSurvival-1.0.0.jar
